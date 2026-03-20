@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Value Calculator — Heike Romanowski</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --green:       #3D5C3A;
+    --green-light: #5A8055;
+    --green-pale:  #EBF2EA;
+    --green-mid:   #C5D9C3;
+    --dark:        #1A1A1A;
+    --mid:         #555;
+    --light:       #F7F9F7;
+    --border:      #D8E5D7;
+    --white:       #FFFFFF;
+    --amber:       #B8860B;
+    --red:         #8B2020;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: var(--light);
+    color: var(--dark);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  /* ── Header ─────────────────────────────────────────────────────── */
+  header {
+    background: var(--green);
+    color: white;
+    padding: 36px 48px 28px;
+  }
+  header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    margin-bottom: 6px;
+  }
+  header p {
+    font-size: 15px;
+    opacity: 0.82;
+    max-width: 600px;
+    line-height: 1.5;
+  }
+  .header-meta {
+    margin-top: 18px;
+    font-size: 12px;
+    opacity: 0.65;
+    letter-spacing: 0.3px;
+  }
+  .header-meta a { color: white; text-decoration: underline; }
+
+  /* ── Layout ──────────────────────────────────────────────────────── */
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    gap: 0;
+    max-width: 1180px;
+    margin: 0 auto;
+    align-items: start;
+  }
+
+  /* ── Input panel ─────────────────────────────────────────────────── */
+  .inputs {
+    padding: 36px 40px;
+    border-right: 1px solid var(--border);
+  }
+
+  .section-block {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px 28px;
+    margin-bottom: 20px;
+  }
+  .section-block h2 {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--green);
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-block h2 .num {
+    background: var(--green);
+    color: white;
+    border-radius: 50%;
+    width: 22px; height: 22px;
+    display: inline-flex;
+    align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .field { margin-bottom: 18px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--mid);
+    margin-bottom: 6px;
+  }
+  .field .hint {
+    font-size: 11.5px;
+    color: #888;
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  input[type="number"], select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--dark);
+    background: var(--white);
+    transition: border-color 0.15s;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button { display: none; }
+  input[type="number"]:focus, select:focus {
+    outline: none;
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(61,92,58,0.1);
+  }
+
+  .input-prefix {
+    position: relative;
+  }
+  .input-prefix span {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 13px;
+    color: #888;
+    pointer-events: none;
+  }
+  .input-prefix input { padding-left: 22px; }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--green);
+    cursor: pointer;
+  }
+  .slider-val {
+    min-width: 46px;
+    text-align: right;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--green);
+  }
+
+  /* ── Results panel ───────────────────────────────────────────────── */
+  .results {
+    padding: 36px 32px;
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow-y: auto;
+  }
+
+  .results h2 {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--green);
+    margin-bottom: 20px;
+  }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .kpi {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    transition: all 0.25s;
+  }
+  .kpi.highlight {
+    background: var(--green);
+    border-color: var(--green);
+    color: white;
+    grid-column: span 2;
+  }
+  .kpi .label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    opacity: 0.65;
+    margin-bottom: 6px;
+  }
+  .kpi.highlight .label { opacity: 0.75; }
+  .kpi .value {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--green);
+    line-height: 1;
+  }
+  .kpi.highlight .value { color: white; font-size: 32px; }
+  .kpi .sub {
+    font-size: 11px;
+    color: #888;
+    margin-top: 4px;
+  }
+  .kpi.highlight .sub { color: rgba(255,255,255,0.7); }
+
+  .breakdown {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .breakdown h3 {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--mid);
+    margin-bottom: 14px;
+  }
+  .bar-item {
+    margin-bottom: 12px;
+  }
+  .bar-item:last-child { margin-bottom: 0; }
+  .bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    margin-bottom: 5px;
+  }
+  .bar-label .name { color: var(--mid); font-weight: 500; }
+  .bar-label .amount { font-weight: 700; color: var(--dark); }
+  .bar-track {
+    height: 7px;
+    background: var(--green-pale);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+
+  .chart-box {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .chart-box h3 {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--mid);
+    margin-bottom: 14px;
+  }
+  .chart-box canvas { max-height: 180px; }
+
+  .payback-banner {
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 16px;
+    border: 1.5px solid;
+  }
+  .payback-good  { background:#EBF5E8; border-color:#5A8055; color:#2E5C2A; }
+  .payback-ok    { background:#FFF8E6; border-color:#B8860B; color:#7A5A00; }
+  .payback-slow  { background:#FFF0F0; border-color:#C05050; color:#8B2020; }
+
+  .assumption-note {
+    font-size: 11.5px;
+    color: #999;
+    text-align: center;
+    line-height: 1.5;
+    margin-top: 8px;
+  }
+
+  /* ── Footer ──────────────────────────────────────────────────────── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 18px 48px;
+    font-size: 12px;
+    color: #999;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 1180px;
+    margin: 0 auto;
+  }
+  footer a { color: var(--green); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .inputs { border-right: none; border-bottom: 1px solid var(--border); padding: 24px 20px; }
+    .results { position: static; max-height: none; padding: 24px 20px; }
+    header { padding: 24px 20px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>AI Value Calculator</h1>
+  <p>Estimate the business impact of deploying AI in your organisation — across cost savings, productivity gains, and revenue protection.</p>
+  <div class="header-meta">
+    Built by <a href="https://linkedin.com/in/heike-romanowski" target="_blank">Heike Romanowski</a>
+    &nbsp;·&nbsp; Head of Value Engineering, alcemy GmbH
+    &nbsp;·&nbsp; Based on 2+ years of enterprise AI deployments in heavy industry
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ── INPUTS ─────────────────────────────────────────────────────── -->
+  <div class="inputs">
+
+    <!-- Company Profile -->
+    <div class="section-block">
+      <h2><span class="num">1</span> Company Profile</h2>
+
+      <div class="row-2">
+        <div class="field">
+          <label>Industry</label>
+          <select id="industry" onchange="calc()">
+            <option value="manufacturing">Manufacturing / Industrial</option>
+            <option value="chemicals">Chemicals / Process</option>
+            <option value="construction">Construction / Built Environment</option>
+            <option value="logistics">Logistics / Supply Chain</option>
+            <option value="saas">Software / SaaS</option>
+            <option value="finance">Finance / Insurance</option>
+            <option value="healthcare">Healthcare / Pharma</option>
+            <option value="retail">Retail / E-commerce</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Company size</label>
+          <select id="size" onchange="calc()">
+            <option value="50">Small (< 100 employees)</option>
+            <option value="250" selected>Mid-size (100–500)</option>
+            <option value="1000">Large (500–5,000)</option>
+            <option value="5000">Enterprise (5,000+)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Annual revenue (€)</label>
+        <div class="input-prefix">
+          <span>€</span>
+          <input type="number" id="revenue" value="25000000" step="1000000" min="100000" oninput="calc()">
+        </div>
+        <div class="hint">Your total annual revenue in euros</div>
+      </div>
+    </div>
+
+    <!-- Value Driver 1: Process Efficiency -->
+    <div class="section-block">
+      <h2><span class="num">2</span> Process Efficiency — Cost & Waste Reduction</h2>
+      <p style="font-size:13px;color:#777;margin-bottom:18px;">
+        AI that improves quality control, reduces defect rates, or optimises resource use (energy, materials, rework).
+      </p>
+
+      <div class="field">
+        <label>Annual process / production cost (€)</label>
+        <div class="input-prefix">
+          <span>€</span>
+          <input type="number" id="processCost" value="8000000" step="100000" min="0" oninput="calc()">
+        </div>
+        <div class="hint">Cost of goods, materials, energy, or rework — the budget AI will improve</div>
+      </div>
+
+      <div class="field">
+        <label>Expected efficiency improvement from AI: <span id="effLabel" style="color:var(--green);font-weight:700">8%</span></label>
+        <div class="slider-row">
+          <input type="range" id="efficiency" min="1" max="40" value="8" oninput="effLabel.textContent=this.value+'%'; calc()">
+          <span class="slider-val" id="effVal">8%</span>
+        </div>
+        <div class="hint">Industry benchmark for AI in manufacturing: 5–15%. Conservative = 5%, strong = 15–20%.</div>
+      </div>
+    </div>
+
+    <!-- Value Driver 2: Productivity -->
+    <div class="section-block">
+      <h2><span class="num">3</span> Team Productivity — Time & Headcount</h2>
+      <p style="font-size:13px;color:#777;margin-bottom:18px;">
+        AI that automates manual tasks, speeds up analysis, or reduces reporting burden.
+      </p>
+
+      <div class="row-2">
+        <div class="field">
+          <label>Employees affected by AI</label>
+          <input type="number" id="employees" value="15" min="1" max="10000" oninput="calc()">
+          <div class="hint">People who will use or benefit from AI daily</div>
+        </div>
+        <div class="field">
+          <label>Average fully-loaded cost/employee (€/yr)</label>
+          <div class="input-prefix">
+            <span>€</span>
+            <input type="number" id="empCost" value="75000" step="5000" min="10000" oninput="calc()">
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Hours saved per employee per week: <span id="hoursLabel" style="color:var(--green);font-weight:700">4h</span></label>
+        <div class="slider-row">
+          <input type="range" id="hoursSaved" min="0.5" max="20" value="4" step="0.5" oninput="hoursLabel.textContent=this.value+'h'; calc()">
+          <span class="slider-val" id="hoursVal">4h</span>
+        </div>
+        <div class="hint">McKinsey benchmark: AI saves knowledge workers 2–8h/week on average.</div>
+      </div>
+    </div>
+
+    <!-- Value Driver 3: Revenue Protection -->
+    <div class="section-block">
+      <h2><span class="num">4</span> Revenue Protection — Retention & Growth</h2>
+      <p style="font-size:13px;color:#777;margin-bottom:18px;">
+        AI that improves customer experience, reduces churn, or accelerates sales cycles.
+      </p>
+
+      <div class="row-2">
+        <div class="field">
+          <label>Annual revenue at risk (churn/loss) (€)</label>
+          <div class="input-prefix">
+            <span>€</span>
+            <input type="number" id="churnRevenue" value="3000000" step="100000" min="0" oninput="calc()">
+          </div>
+          <div class="hint">Revenue you risk losing annually to churn, delays, or errors</div>
+        </div>
+        <div class="field">
+          <label>Expected retention improvement: <span id="retLabel" style="color:var(--green);font-weight:700">20%</span></label>
+          <div style="margin-top: 10px;">
+            <div class="slider-row">
+              <input type="range" id="retention" min="5" max="60" value="20" oninput="retLabel.textContent=this.value+'%'; calc()">
+              <span class="slider-val" id="retVal">20%</span>
+            </div>
+            <div class="hint">% of at-risk revenue AI helps protect</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Investment -->
+    <div class="section-block">
+      <h2><span class="num">5</span> AI Investment</h2>
+
+      <div class="row-2">
+        <div class="field">
+          <label>Annual AI tool / platform cost (€)</label>
+          <div class="input-prefix">
+            <span>€</span>
+            <input type="number" id="toolCost" value="120000" step="10000" min="0" oninput="calc()">
+          </div>
+        </div>
+        <div class="field">
+          <label>One-time implementation cost (€)</label>
+          <div class="input-prefix">
+            <span>€</span>
+            <input type="number" id="implCost" value="50000" step="5000" min="0" oninput="calc()">
+          </div>
+          <div class="hint">Integration, training, change management</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /inputs -->
+
+  <!-- ── RESULTS ────────────────────────────────────────────────────── -->
+  <div class="results">
+    <h2>Your Results</h2>
+
+    <!-- Payback banner -->
+    <div id="paybackBanner" class="payback-banner payback-good">
+      ✓ Payback in <strong id="paybackText">—</strong>
+    </div>
+
+    <!-- KPI grid -->
+    <div class="kpi-grid">
+      <div class="kpi highlight">
+        <div class="label">3-Year Net Value</div>
+        <div class="value" id="kpiTotal">€0</div>
+        <div class="sub">After all AI costs</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Annual ROI</div>
+        <div class="value" id="kpiROI">0%</div>
+        <div class="sub">vs. annual investment</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Annual Value Created</div>
+        <div class="value" id="kpiAnnual">€0</div>
+        <div class="sub">Before AI costs</div>
+      </div>
+    </div>
+
+    <!-- Value breakdown -->
+    <div class="breakdown">
+      <h3>Annual Value Breakdown</h3>
+      <div class="bar-item">
+        <div class="bar-label">
+          <span class="name">⚙️ Process efficiency</span>
+          <span class="amount" id="bVal1">€0</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="bBar1" style="width:0%"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-label">
+          <span class="name">⏱ Productivity gains</span>
+          <span class="amount" id="bVal2">€0</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="bBar2" style="width:0%"></div></div>
+      </div>
+      <div class="bar-item">
+        <div class="bar-label">
+          <span class="name">📈 Revenue protection</span>
+          <span class="amount" id="bVal3">€0</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill" id="bBar3" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <!-- 3-year chart -->
+    <div class="chart-box">
+      <h3>Cumulative Value vs. Investment (3 years)</h3>
+      <canvas id="chart"></canvas>
+    </div>
+
+    <p class="assumption-note">
+      Estimates based on industry benchmarks. Results are directional — actual value depends on implementation quality, change management, and use-case fit.<br><br>
+      <a href="https://linkedin.com/in/heike-romanowski" target="_blank" style="color:var(--green);font-weight:600;">Connect on LinkedIn →</a>
+    </p>
+  </div>
+
+</div><!-- /layout -->
+
+<footer>
+  <span>AI Value Calculator · Built by <a href="https://linkedin.com/in/heike-romanowski" target="_blank">Heike Romanowski</a></span>
+  <span>Head of Value Engineering · alcemy GmbH · 2026</span>
+</footer>
+
+<script>
+// ── Chart setup ───────────────────────────────────────────────────────────────
+const ctx = document.getElementById('chart').getContext('2d');
+const chart = new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: ['Year 1', 'Year 2', 'Year 3'],
+    datasets: [
+      {
+        label: 'Cumulative Value',
+        data: [0, 0, 0],
+        backgroundColor: 'rgba(61,92,58,0.85)',
+        borderRadius: 5,
+        order: 2,
+      },
+      {
+        label: 'Cumulative Cost',
+        data: [0, 0, 0],
+        backgroundColor: 'rgba(61,92,58,0.18)',
+        borderRadius: 5,
+        order: 2,
+      },
+    ],
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12, padding: 12 } },
+      tooltip: {
+        callbacks: {
+          label: (c) => ` ${c.dataset.label}: ${fmt(c.raw)}`,
+        },
+      },
+    },
+    scales: {
+      y: {
+        ticks: {
+          callback: (v) => '€' + (v >= 1e6 ? (v/1e6).toFixed(1)+'M' : (v/1000).toFixed(0)+'K'),
+          font: { size: 11 },
+        },
+        grid: { color: 'rgba(0,0,0,0.05)' },
+      },
+      x: { ticks: { font: { size: 11 } }, grid: { display: false } },
+    },
+  },
+});
+
+// ── Formatting ────────────────────────────────────────────────────────────────
+function fmt(n) {
+  if (Math.abs(n) >= 1e6) return '€' + (n/1e6).toFixed(2) + 'M';
+  if (Math.abs(n) >= 1000) return '€' + (n/1000).toFixed(0) + 'K';
+  return '€' + n.toFixed(0);
+}
+
+function val(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+// ── Calculation ───────────────────────────────────────────────────────────────
+function calc() {
+  // Sync sliders to text display
+  const eff  = val('efficiency');
+  const hrs  = val('hoursSaved');
+  const ret  = val('retention');
+  document.getElementById('effVal').textContent   = eff  + '%';
+  document.getElementById('hoursVal').textContent  = hrs  + 'h';
+  document.getElementById('retVal').textContent    = ret  + '%';
+  document.getElementById('effLabel').textContent  = eff  + '%';
+  document.getElementById('hoursLabel').textContent= hrs  + 'h';
+  document.getElementById('retLabel').textContent  = ret  + '%';
+
+  // Value drivers
+  const processSaving  = val('processCost') * (eff / 100);
+  const weeksPerYear   = 52;
+  const workHoursPerYear = hrs * weeksPerYear;
+  const hourlyRate     = val('empCost') / 1760; // ~1760 working hours / year
+  const productivitySaving = val('employees') * workHoursPerYear * hourlyRate;
+  const revenueSaving  = val('churnRevenue') * (ret / 100);
+
+  const annualValue    = processSaving + productivitySaving + revenueSaving;
+
+  // Investment
+  const annualCost     = val('toolCost');
+  const implCost       = val('implCost');
+  const totalCostY1    = annualCost + implCost;
+
+  // ROI
+  const annualNet      = annualValue - annualCost;
+  const roi            = annualCost > 0 ? ((annualValue - annualCost) / (annualCost + implCost / 3)) * 100 : 0;
+  const paybackMonths  = annualValue > 0 ? ((annualCost + implCost) / annualValue) * 12 : Infinity;
+
+  // 3-year
+  const threeYearValue = annualValue * 3;
+  const threeYearCost  = totalCostY1 + annualCost * 2;
+  const threeYearNet   = threeYearValue - threeYearCost;
+
+  // ── KPIs ─────────────────────────────────────────────────────────────
+  document.getElementById('kpiTotal').textContent  = fmt(threeYearNet);
+  document.getElementById('kpiROI').textContent    = (roi >= 0 ? '+' : '') + roi.toFixed(0) + '%';
+  document.getElementById('kpiAnnual').textContent = fmt(annualValue);
+
+  // ── Payback banner ───────────────────────────────────────────────────
+  const banner = document.getElementById('paybackBanner');
+  const paybackTextEl = document.getElementById('paybackText');
+  if (paybackMonths === Infinity || annualValue === 0) {
+    banner.className = 'payback-banner payback-slow';
+    paybackTextEl.textContent = 'N/A (add value drivers above)';
+    banner.innerHTML = `⚠ Enter values above to see payback period`;
+  } else if (paybackMonths <= 12) {
+    banner.className = 'payback-banner payback-good';
+    const m = paybackMonths.toFixed(1);
+    banner.innerHTML = `✓ Payback in <strong>${m} months</strong> — strong business case`;
+  } else if (paybackMonths <= 24) {
+    banner.className = 'payback-banner payback-ok';
+    const m = paybackMonths.toFixed(1);
+    banner.innerHTML = `⏳ Payback in <strong>${m} months</strong> — solid investment`;
+  } else {
+    banner.className = 'payback-banner payback-slow';
+    const m = paybackMonths.toFixed(1);
+    banner.innerHTML = `⚠ Payback in <strong>${m} months</strong> — review assumptions or scope`;
+  }
+
+  // ── Breakdown bars ───────────────────────────────────────────────────
+  const max = Math.max(processSaving, productivitySaving, revenueSaving, 1);
+  document.getElementById('bVal1').textContent = fmt(processSaving);
+  document.getElementById('bVal2').textContent = fmt(productivitySaving);
+  document.getElementById('bVal3').textContent = fmt(revenueSaving);
+  document.getElementById('bBar1').style.width = (processSaving / max * 100) + '%';
+  document.getElementById('bBar2').style.width = (productivitySaving / max * 100) + '%';
+  document.getElementById('bBar3').style.width = (revenueSaving / max * 100) + '%';
+
+  // ── Chart ─────────────────────────────────────────────────────────────
+  chart.data.datasets[0].data = [
+    annualValue,
+    annualValue * 2,
+    annualValue * 3,
+  ];
+  chart.data.datasets[1].data = [
+    totalCostY1,
+    totalCostY1 + annualCost,
+    totalCostY1 + annualCost * 2,
+  ];
+  chart.update('none');
+}
+
+// Init
+calc();
+</script>
+</body>
+</html>
